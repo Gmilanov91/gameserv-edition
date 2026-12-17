@@ -95,9 +95,12 @@ int __cdecl SecureCompare(ListPanel *pPanel, const ListPanelItem &p1, const List
     serveritem_t &s1 = game_list_panel->GetOuterGamesPage()->GetServer(p1.userData);
     serveritem_t &s2 = game_list_panel->GetOuterGamesPage()->GetServer(p2.userData);
 
-    if (s1.gs.m_bSecure < s2.gs.m_bSecure)
+    // A server that has not answered has unknown VAC status, not an insecure status.
+    const int rank1 = !s1.gs.m_bHadSuccessfulResponse ? 0 : (s1.gs.m_bSecure ? 2 : 1);
+    const int rank2 = !s2.gs.m_bHadSuccessfulResponse ? 0 : (s2.gs.m_bSecure ? 2 : 1);
+    if (rank1 < rank2)
         return 1;
-    else if (s1.gs.m_bSecure > s2.gs.m_bSecure)
+    else if (rank1 > rank2)
         return -1;
 
     return 0;

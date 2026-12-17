@@ -260,7 +260,7 @@ CBaseGamesPage::CBaseGamesPage(vgui2::Panel *parent, const char *name, const cha
             m_pGameList->SetColumnHeaderTooltip(i, "#ServerBrowser_BotColumn_Tooltip");
             break;
         case GameListColumnType::Secure:
-            m_pGameList->AddColumnHeader(i, "Secure", "#ServerBrowser_Secure", 16, ListPanel::COLUMN_FIXEDSIZE | ListPanel::COLUMN_HIDDEN);
+            m_pGameList->AddColumnHeader(i, "Secure", "#ServerBrowser_Secure", 24, ListPanel::COLUMN_FIXEDSIZE);
             m_pGameList->SetSortFunc(i, SecureCompare);
             m_pGameList->SetColumnHeaderTooltip(i, "#ServerBrowser_SecureColumn_Tooltip");
             break;
@@ -404,7 +404,7 @@ void CBaseGamesPage::ApplySchemeSettings(IScheme *pScheme)
     m_iPasswordImage = imageList->AddImage(scheme()->GetImage("servers/icon_password", false));
     m_iBotImage = imageList->AddImage(scheme()->GetImage("servers/icon_bots", false));
     m_iSecureImage = imageList->AddImage(scheme()->GetImage("servers/icon_robotron", false));
-    imageList->AddImage(scheme()->GetImage("servers/icon_secure_deny", false));
+    m_iInsecureImage = imageList->AddImage(scheme()->GetImage("servers/icon_secure_deny", false));
 
     int column_password = imageList->AddImage(scheme()->GetImage("servers/icon_password_column", false));
     int column_bots = imageList->AddImage(scheme()->GetImage("servers/icon_bots_column", false));
@@ -509,7 +509,7 @@ void CBaseGamesPage::LoadFilterSettings()
     m_bFilterNoFullServers = filter->GetInt("NoFull");
     m_bFilterNoEmptyServers = filter->GetInt("NoEmpty");
     m_bFilterNoPasswordedServers = filter->GetInt("NoPassword");
-    m_iSelectedSecureFilterRow = std::clamp(filter->GetInt("Secure"), 0, m_pSecureFilter->GetItemCount());
+    m_iSelectedSecureFilterRow = std::clamp(filter->GetInt("Secure"), 0, m_pSecureFilter->GetItemCount() - 1);
     m_bFilterValidSteamAccount = filter->GetInt("ValidSteamAccount");
 
     UpdateGameFilter();
@@ -604,7 +604,10 @@ void CBaseGamesPage::UpdateServerListItem(serveritem_t &server, bool sort_on_add
     kv->SetString("GameDir", server.gs.m_szGameDir);
     kv->SetString("GameDesc", server.gs.m_szGameDescription);
     kv->SetInt("password", server.gs.m_bPassword ? 1 : 0);
-    kv->SetString("secure", server.gs.m_bSecure ? std::format("!img:{}", m_iSecureImage).c_str() : "");
+    if (server.gs.m_bHadSuccessfulResponse)
+        kv->SetString("secure", std::format("!img:{}", server.gs.m_bSecure ? m_iSecureImage : m_iInsecureImage).c_str());
+    else
+        kv->SetString("secure", "-");
     kv->SetString("bots", server.gs.m_nBotPlayers > 0 ? std::to_string(server.gs.m_nBotPlayers).c_str() : "");
     kv->SetInt("Country", GetFlagImageIndex(server.next_details.country_code));
     kv->SetString("_country", server.next_details.country_code);
@@ -1153,9 +1156,15 @@ bool CBaseGamesPage::MatchesServerInfoFilters(const serveritem_t& server) const
 //    if (m_bFilterValidSteamAccount && !server.gs.m_steamID.IsValid())
 //        return false;
 
-    if (m_iSelectedSecureFilterRow && (server.gs.m_bSecure && m_iSelectedSecureFilterRow == kSecureFilterRowUnSecure) ||
-                                      (!server.gs.m_bSecure && m_iSelectedSecureFilterRow == kSecureFilterRowSecure))
-        return false;
+    if (m_iSelectedSecureFilterRow != kSecureFilterRowAll)
+    {
+        if (!server.gs.m_bHadSuccessfulResponse)
+            return false;
+        if (m_iSelectedSecureFilterRow == kSecureFilterRowSecure && !server.gs.m_bSecure)
+            return false;
+        if (m_iSelectedSecureFilterRow == kSecureFilterRowUnSecure && server.gs.m_bSecure)
+            return false;
+    }
 
     if (m_szMapFilter[0] && !Q_stristr(server.gs.m_szMap, m_szMapFilter))
         return false;

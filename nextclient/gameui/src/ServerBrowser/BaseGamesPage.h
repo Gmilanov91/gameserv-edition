@@ -212,6 +212,7 @@ private:
     int m_iPasswordImage{};
     int m_iBotImage{};
     int m_iSecureImage{};
+    int m_iInsecureImage{};
 
     vgui2::ImageList* m_pImageList{};
     // flag image indices by lower-case country code, and the codes in the order their flags were added
