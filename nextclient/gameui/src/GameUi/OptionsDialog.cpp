@@ -49,7 +49,6 @@ COptionsDialog::COptionsDialog(vgui2::Panel* parent, render::ShaderRendererInter
     if ((ModInfo().IsMultiplayerOnly() && !ModInfo().IsSinglePlayerOnly()) || (!ModInfo().IsMultiplayerOnly() && !ModInfo().IsSinglePlayerOnly()))
         m_pOptionsSubMultiplayer = new COptionsSubMultiplayer(this);
 
-    m_pOptionsSubGame = new COptionsSubGame(this);
     m_pOptionsSubKeyboard = new COptionsSubKeyboard(this);
     m_pOptionsSubMouse = new COptionsSubMouse(this);
     m_pOptionsSubAudio = new COptionsSubAudio(this);
@@ -62,25 +61,22 @@ COptionsDialog::COptionsDialog(vgui2::Panel* parent, render::ShaderRendererInter
         m_pOptionsSubVoice = new COptionsSubVoice(this);
     }
 
-    m_pOptionsSubMiscellaneous = new OptionsSubMiscellaneous(this);
 
     AddPage(m_pOptionsSubMultiplayer, "#GameUI_Multiplayer");
-    AddPage(m_pOptionsSubGame, "#GameUI_Game");
     AddPage(m_pOptionsSubKeyboard, "#GameUI_Keyboard");
     AddPage(m_pOptionsSubMouse, "#GameUI_Mouse");
     AddPage(m_pOptionsSubAudio, "#GameUI_Audio");
     AddPage(m_pOptionsSubVideo, "#GameUI_Video");
     AddPage(m_pOptionsSubVoice, "#GameUI_Voice");
-    AddPage(m_pOptionsSubMiscellaneous, "#GameUI_Miscellaneous");
 
     m_tabNames.Insert("multiplayer", m_pOptionsSubMultiplayer);
-    m_tabNames.Insert("game", m_pOptionsSubGame);
+    if (m_pOptionsSubMultiplayer)
+        m_tabNames.Insert("game", m_pOptionsSubMultiplayer);
     m_tabNames.Insert("keyboard", m_pOptionsSubKeyboard);
     m_tabNames.Insert("mouse", m_pOptionsSubMouse);
     m_tabNames.Insert("audio", m_pOptionsSubAudio);
     m_tabNames.Insert("video", m_pOptionsSubVideo);
     m_tabNames.Insert("voice", m_pOptionsSubVoice);
-    m_tabNames.Insert("miscellaneous", m_pOptionsSubMiscellaneous);
 
     SetApplyButtonVisible(true);
     GetPropertySheet()->SetTabWidth(84);
@@ -138,10 +134,7 @@ void COptionsDialog::OpenTab(const char* tabName) {
 
 void COptionsDialog::OpenCrosshairSettings()
 {
-    OpenTab("game");
-
-    if (m_pOptionsSubGame)
-        m_pOptionsSubGame->ShowCrosshairTab();
+    OpenTab("multiplayer");
 }
 
 void COptionsDialog::OnClose(void)
