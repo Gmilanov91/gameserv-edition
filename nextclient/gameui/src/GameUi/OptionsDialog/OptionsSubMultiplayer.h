@@ -38,6 +38,7 @@ private:
     void InitModelList(CLabeledCommandComboBox *cb);
     void InitLogoList(CLabeledCommandComboBox *cb);
     void InitLogoColorEntries();
+    void ResetClassicCrosshair();
     void RemapModel();
     void RemapLogo();
 
@@ -57,6 +58,9 @@ private:
     CBitmapImagePanel *m_pLogoImage;
     CLabeledCommandComboBox *m_pLogoList;
     CLabeledCommandComboBox *m_pColorList;
+    CLabeledCommandComboBox *m_pCrosshairSize;
+    CLabeledCommandComboBox *m_pCrosshairColor;
+    CCvarToggleCheckButton *m_pCrosshairTranslucent;
     char m_LogoName[128];
 
     CCvarToggleCheckButton *m_pHighQualityModelCheckBox;
