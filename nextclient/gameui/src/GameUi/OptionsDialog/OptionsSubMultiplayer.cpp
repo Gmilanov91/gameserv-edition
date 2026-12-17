@@ -3,6 +3,8 @@
 #include "MultiplayerAdvancedDialog.h"
 #include "OptionsDialog.h"
 #include <cstdio>
+#include <crosshair/crosshair.h>
+#include <cvars/cvar_defaults.h>
 
 #include <vgui_controls/Button.h>
 #include <vgui_controls/CheckButton.h>
@@ -96,7 +98,14 @@ COptionsSubMultiplayer::COptionsSubMultiplayer(vgui2::Panel *parent) : vgui2::Pr
     vgui2::Button* hud_radar = new vgui2::Button(this, "HudRadar", "#GameUI_HudRadarSettings");
     hud_radar->SetCommand("HudRadar");
 
+    m_pCrosshairSize = new CLabeledCommandComboBox(this, "ClassicCrosshairSize");
+    m_pCrosshairColor = new CLabeledCommandComboBox(this, "ClassicCrosshairColor");
+    m_pCrosshairTranslucent = new CCvarToggleCheckButton(this, "ClassicCrosshairTranslucent", "#GameUI_Translucent", cvars::kCrosshairTranslucent.name);
+    m_pCrosshairSize->AddActionSignalTarget(this);
+    m_pCrosshairColor->AddActionSignalTarget(this);
+    m_pCrosshairTranslucent->AddActionSignalTarget(this);
     LoadControlSettings("Resource\\OptionsSubMultiplayer.res");
+    ResetClassicCrosshair();
 }
 
 COptionsSubMultiplayer::~COptionsSubMultiplayer(void)
@@ -345,8 +354,57 @@ void COptionsSubMultiplayer::OnPageShow(void)
     m_pPasswordTextEntry->GotoTextEnd();
 }
 
+void COptionsSubMultiplayer::ResetClassicCrosshair()
+{
+    const char* labels[] = {"#GameUI_Auto", "#GameUI_Small", "#GameUI_Medium", "#GameUI_Large"};
+    static_assert(crosshair::kSizeCount >= 4);
+    m_pCrosshairSize->DeleteAllItems();
+    const int size = crosshair::SizeIndex(engine->pfnGetCvarString(cvars::kCrosshairSize.name));
+    for (int i = 0; i < 4; ++i)
+    {
+        char command[128];
+        Q_snprintf(command, sizeof(command), "%s %s\n", cvars::kCrosshairSize.name, crosshair::kSizes[i].name);
+        m_pCrosshairSize->AddItem(labels[i], command);
+    }
+    if (size < 0 || size >= 4)
+    {
+        m_pCrosshairSize->AddItem("Current (custom)", "");
+        m_pCrosshairSize->SetInitialItem(4);
+    }
+    else
+        m_pCrosshairSize->SetInitialItem(size);
+
+    const ColorItem_t colors[] = {
+        {"#Valve_Green", 50, 250, 50}, {"#Valve_Red", 250, 50, 50},
+        {"#Valve_Blue", 50, 50, 250}, {"#Valve_Yellow", 250, 250, 50},
+        {"#Valve_Ltblue", 50, 250, 250}
+    };
+    m_pCrosshairColor->DeleteAllItems();
+    int r = -1, g = -1, b = -1, selected = -1;
+    const char* current = engine->pfnGetCvarString(cvars::kCrosshairColor.name);
+    if (current)
+        sscanf(current, "%d %d %d", &r, &g, &b);
+    for (int i = 0; i < 5; ++i)
+    {
+        const auto& color = colors[i];
+        char command[128];
+        Q_snprintf(command, sizeof(command), "%s \"%d %d %d\"\n", cvars::kCrosshairColor.name, color.r, color.g, color.b);
+        m_pCrosshairColor->AddItem(color.name, command);
+        if (r == color.r && g == color.g && b == color.b)
+            selected = i;
+    }
+    if (selected < 0)
+    {
+        m_pCrosshairColor->AddItem("Current (custom)", "");
+        selected = 5;
+    }
+    m_pCrosshairColor->SetInitialItem(selected);
+    m_pCrosshairTranslucent->Reset();
+}
+
 void COptionsSubMultiplayer::OnResetData(void)
 {
+    ResetClassicCrosshair();
     m_pNameTextEntry->Reset();
     m_pNameTextEntry->GotoTextEnd();
     m_pPasswordTextEntry->Reset();
@@ -358,6 +416,12 @@ void COptionsSubMultiplayer::OnResetData(void)
 
 void COptionsSubMultiplayer::OnApplyChanges(void)
 {
+    if (m_pCrosshairSize->HasBeenModified())
+        m_pCrosshairSize->ApplyChanges();
+    if (m_pCrosshairColor->HasBeenModified())
+        m_pCrosshairColor->ApplyChanges();
+    if (m_pCrosshairTranslucent->HasBeenModified())
+        m_pCrosshairTranslucent->ApplyChanges();
     m_pLogoList->ApplyChanges();
     m_pLogoList->GetText(m_LogoName, sizeof(m_LogoName));
     m_pColorList->ApplyChanges();
