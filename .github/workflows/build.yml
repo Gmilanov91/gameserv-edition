@@ -82,6 +82,28 @@ jobs:
           path: build/provenance-report.json
           if-no-files-found: ignore
 
+      - name: Configure GameServ master for Windows test package
+        shell: pwsh
+        run: |
+          $config = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'install') 'platform/config'
+          New-Item -ItemType Directory -Force -Path $config | Out-Null
+          @'
+          "MasterServer"
+          {
+              "Selected" "0"
+              "CacheServers" "false"
+              "Servers"
+              {
+                  "GameServ.NET"
+                  {
+                      "address" "ms.gameserv.net:27010"
+                      "site" "https://gameserv.net/"
+                      "region" "0xFF"
+                  }
+              }
+          }
+          '@ | Set-Content -LiteralPath (Join-Path $config 'MasterServer.vdf') -Encoding ascii
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
