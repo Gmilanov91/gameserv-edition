@@ -1,0 +1,14 @@
+"MasterServer"
+{
+    "Selected" "0"
+    "CacheServers" "false"
+    "Servers"
+    {
+        "GameServ.NET"
+        {
+            "address" "https://master.gameserv.net/server-list/v1/servers/cstrike"
+            "site" "https://gameserv.net/"
+            "region" "0xFF"
+        }
+    }
+}

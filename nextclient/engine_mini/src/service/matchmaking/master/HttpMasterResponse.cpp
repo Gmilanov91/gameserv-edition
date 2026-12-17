@@ -1,6 +1,9 @@
 #include "HttpMasterResponse.h"
 
 #include <charconv>
+#include <chrono>
+#include <sstream>
+#include <unordered_set>
 #include <cstdint>
 #include <string>
 #include <system_error>
@@ -128,6 +131,62 @@ namespace
         return result;
     }
 
+    // GameServ publishes a short-lived, ordered catalogue. Preserve its order:
+    // TOP, then VIP, then the remaining online servers.
+    std::optional<std::vector<MasterServerEntry>> ParseGameServ(std::string_view body)
+    {
+        const size_t header_end = body.find('\n');
+        const std::string_view header = body.substr(0, header_end);
+        std::istringstream input{std::string(header)};
+        std::string hash, version, extra;
+        int64_t issued = 0, expires = 0, count = -1;
+        if (!(input >> hash >> version >> issued >> expires >> count) ||
+            hash != "#" || version != "gameserv-v1" || (input >> extra))
+            return std::nullopt;
+
+        const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+            std::chrono::system_clock::now().time_since_epoch()).count();
+        if (issued <= 0 || issued > now + 5 || expires <= now ||
+            expires <= issued || expires - issued > 60 || count < 0 || count > 100000)
+            return std::nullopt;
+
+        std::vector<MasterServerEntry> result;
+        std::unordered_set<uint64_t> seen;
+        bool metadata = false;
+        size_t pos = header_end == std::string_view::npos ? body.size() : header_end + 1;
+        while (pos < body.size())
+        {
+            size_t end = body.find('\n', pos);
+            if (end == std::string_view::npos)
+                end = body.size();
+            const auto line = nitro_utils::trim_view(body.substr(pos, end - pos), kBlankChars);
+            pos = end == body.size() ? end : end + 1;
+            if (line.empty())
+                continue;
+            if (line.starts_with("# {") && line.ends_with('}') && !metadata)
+            {
+                metadata = true;
+                continue;
+            }
+            if (!metadata || !line.starts_with("gs "))
+                return std::nullopt;
+            MasterServerEntry entry;
+            if (!ParseAddress(line.substr(3), entry.address) || !entry.address.IsValid())
+                return std::nullopt;
+            const uint64_t key = (static_cast<uint64_t>(entry.address.GetIPHostByteOrder()) << 16)
+                | entry.address.GetPortHostByteOrder();
+            if (!seen.insert(key).second)
+                return std::nullopt;
+            result.push_back(std::move(entry));
+            metadata = false;
+            if (result.size() > static_cast<size_t>(count))
+                return std::nullopt;
+        }
+        if (metadata || result.size() != static_cast<size_t>(count))
+            return std::nullopt;
+        return result;
+    }
+
     std::optional<std::vector<MasterServerEntry>> ParseLines(std::string_view body)
     {
         std::vector<MasterServerEntry> result;
@@ -175,6 +234,9 @@ std::optional<std::vector<MasterServerEntry>> HttpMasterResponse_Parse(std::stri
     }
 
     std::string_view content = nitro_utils::trim_view(body, kBlankChars);
+
+    if (content.starts_with("# gameserv-v1 "))
+        return ParseGameServ(content);
 
     if (content.starts_with('['))
     {

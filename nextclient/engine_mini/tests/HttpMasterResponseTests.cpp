@@ -1,4 +1,5 @@
 #include <string>
+#include <chrono>
 
 #include <gtest/gtest.h>
 
@@ -179,4 +180,21 @@ TEST(HttpMasterResponseTest, NestedMembersOfAnEntryAreIgnored)
 
     ASSERT_EQ(entries.size(), 1u);
     EXPECT_EQ(entries[0].address, Address("1.2.3.4:27015"));
+}
+
+TEST(HttpMasterResponseTest, GameServPreservesCatalogueOrder)
+{
+    const auto now = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const auto header = "# gameserv-v1 " + std::to_string(now) + " " + std::to_string(now + 60) + " ";
+    const auto body = header + "2\n# {\"top\":true}\ngs 9.9.9.9:27015\n# {\"vip\":true}\ngs 1.1.1.1:27016\n";
+    const auto entries = ParseList(body);
+    ASSERT_EQ(entries.size(), 2u);
+    EXPECT_EQ(entries[0].address, Address("9.9.9.9:27015"));
+    EXPECT_EQ(entries[1].address, Address("1.1.1.1:27016"));
+    EXPECT_TRUE(ParseList(header + "0\n").empty());
+    EXPECT_FALSE(IsServerList(header + "1\n"));
+    EXPECT_FALSE(IsServerList(header + "1\ngs 1.1.1.1:27015\n"));
+    EXPECT_FALSE(IsServerList(header + "2\n# {}\ngs 1.1.1.1:27015\n# {}\ngs 1.1.1.1:27015\n"));
+    EXPECT_FALSE(IsServerList("# gameserv-v1 1 61 0\n"));
 }

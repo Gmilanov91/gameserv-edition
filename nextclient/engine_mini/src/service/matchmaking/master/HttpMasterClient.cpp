@@ -43,7 +43,8 @@ result<std::vector<MasterServerEntry>> HttpMasterClient::GetServerListAsync(
         Session session;
         session.SetUrl(url_);
         session.SetHeader(header);
-        session.SetBody(Body("{\"method\": \"server_list\", \"data\": {\"extended\": true}}"));
+        if (url_ != "https://master.gameserv.net/server-list/v1/servers/cstrike")
+            session.SetBody(Body("{\"method\": \"server_list\", \"data\": {\"extended\": true}}"));
         session.SetConnectTimeout(kConnectTimeout);
         session.SetTimeout(kTimeout);
         session.SetProgressCallback(ProgressCallback([cancellation_token](cpr_pf_arg_t, cpr_pf_arg_t, cpr_pf_arg_t, cpr_pf_arg_t, intptr_t)

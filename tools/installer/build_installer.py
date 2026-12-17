@@ -118,7 +118,7 @@ def CompileInstaller(bundle, output, version, iscc):
     subprocess.run([str(iscc), "/DBundleDir=" + str(bundle.resolve()), "/DInstallerOutput=" + str(output.resolve()),
                     "/DPackageVersion=" + version, "/DNumericVersion=" + NumericVersion(version),
                     str(kRoot / "installer/windows/setup.iss")], cwd=kRoot, check=True)
-    return output / ("NextClient-" + version + "-setup.exe")
+    return output / "GameServ-Setup.exe"
 
 
 def Main(arguments=None):
@@ -150,7 +150,7 @@ def Main(arguments=None):
                             for n, digest in package["overlay"].items()],
                 "artifacts": [{"path": str(p.resolve()), "bytes": p.stat().st_size, "sha256": core.Sha256(p)}
                               for p in (helper, executable)]}
-    prefix = "NextClient-" + args.version + "-setup"
+    prefix = "GameServ-Setup"
     core.WriteJson(args.output / (prefix + ".manifest.json"), manifest)
     (args.output / (prefix + ".sha256")).write_text(core.Sha256(executable) + "  " + executable.name + "\n", encoding="utf-8")
     print(str(executable.resolve()))

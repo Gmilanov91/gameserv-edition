@@ -82,27 +82,13 @@ jobs:
           path: build/provenance-report.json
           if-no-files-found: ignore
 
-      - name: Configure GameServ master for Windows test package
+      - name: Verify packaged GameServ master configuration
         shell: pwsh
         run: |
-          $config = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'install') 'platform/config'
-          New-Item -ItemType Directory -Force -Path $config | Out-Null
-          @'
-          "MasterServer"
-          {
-              "Selected" "0"
-              "CacheServers" "false"
-              "Servers"
-              {
-                  "GameServ.NET"
-                  {
-                      "address" "ms.gameserv.net:27010"
-                      "site" "https://gameserv.net/"
-                      "region" "0xFF"
-                  }
-              }
+          $cfg = Get-Content -Raw -LiteralPath 'install/platform/config/MasterServer.vdf'
+          if ($cfg -notmatch 'https://master\.gameserv\.net/server-list/v1/servers/cstrike') {
+            throw 'GameServ master configuration missing'
           }
-          '@ | Set-Content -LiteralPath (Join-Path $config 'MasterServer.vdf') -Encoding ascii
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -156,6 +142,21 @@ jobs:
         env:
           GALLIUM_DRIVER: llvmpipe
         run: ctest --test-dir build/ninja-tests -C Release --output-on-failure
+
+      - name: Build GameServ Windows installer and run smoke test
+        shell: pwsh
+        run: |
+          .\tools\installer\build_installer.ps1 -Payload install -Version 1.0.0-test.2 -Output build/installer-output -SmokeTest
+          if (-not (Test-Path -LiteralPath 'build/installer-output/GameServ-Setup.exe')) {
+            throw 'GameServ installer missing'
+          }
+
+      - name: Upload GameServ installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: GameServ-Setup-${{ github.sha }}
+          path: build/installer-output/
+          if-no-files-found: error
 
   build-linux:
     name: Build (linux, Release, x86)

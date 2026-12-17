@@ -42,7 +42,7 @@ void CInternetGames::OnPageShow()
     if (m_pGameList->GetItemCount() == 0)
         GetNewServerList();
     else if (auto_refresh_)
-        StartRefresh();
+        GetNewServerList();
 }
 
 void CInternetGames::OnPageHide()

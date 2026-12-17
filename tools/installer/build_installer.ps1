@@ -186,7 +186,7 @@ try {
         '-I', (Join-Path $PSScriptRoot 'build_installer.py'), '--payload', $payload_path, '--version', $version,
         '--revision', $revision, '--iscc', $iscc, '--output', $output_path
     )
-    $prefix = Join-Path $output_path ('NextClient-' + $version + '-setup')
+    $prefix = Join-Path $output_path 'GameServ-Setup'
     if ($smoke_test) {
         $manifest = Get-Content -LiteralPath ($prefix + '.manifest.json') -Raw | ConvertFrom-Json
         $helper = $manifest.artifacts | Where-Object { [IO.Path]::GetFileName($_.path) -eq 'nextclient-install.exe' }

@@ -13,12 +13,12 @@
 
 [Setup]
 AppId={code:InstallationId}
-AppName=NextClient
+AppName=GameServ Edition
 AppVersion={#PackageVersion}
 VersionInfoVersion={#NumericVersion}
-AppPublisher=NextClient
-AppPublisherURL=https://github.com/CS-NextClient/NextClient
-DefaultDirName=C:\Games\Counter Strike 1.6 NextClient
+AppPublisher=GameServ.NET
+AppPublisherURL=https://gameserv.net/
+DefaultDirName=C:\Games\GameServ Edition
 AppendDefaultDirName=no
 DirExistsWarning=no
 UsePreviousAppDir=no
@@ -29,7 +29,7 @@ DisableProgramGroupPage=yes
 DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir={#InstallerOutput}
-OutputBaseFilename=NextClient-{#PackageVersion}-setup
+OutputBaseFilename=GameServ-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -37,7 +37,8 @@ CloseApplications=no
 RestartApplications=no
 AllowCancelDuringInstall=yes
 UninstallFilesDir={app}
-UninstallDisplayName=NextClient ({app})
+UninstallDisplayName=GameServ Edition ({app})
+UninstallDisplayIcon={app}\cstrike.exe
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl,languages\english.isl"
@@ -56,7 +57,7 @@ Source: "{#BundleDir}\tool\nextclient-install.exe"; DestDir: "{app}\.nextclient\
 Source: "{#BundleDir}\licenses\*"; DestDir: "{app}\.nextclient\installer\licenses"; Flags: ignoreversion
 
 [Icons]
-Name: "{userprograms}\NextClient\{code:ShortcutName}"; Filename: "{app}\cstrike.exe"; WorkingDir: "{app}"
+Name: "{userprograms}\GameServ Edition\{code:ShortcutName}"; Filename: "{app}\cstrike.exe"; WorkingDir: "{app}"; IconFilename: "{app}\cstrike.exe"
 
 [UninstallDelete]
 Type: files; Name: "{userdesktop}\{code:ShortcutName}.lnk"
@@ -138,12 +139,12 @@ begin
   if WizardForm = nil then
     Result := ''
   else
-    Result := 'NextClient-' + PathId(WizardDirValue);
+    Result := 'GameServEdition-' + PathId(WizardDirValue);
 end;
 
 function ShortcutName(param: String): String;
 begin
-  Result := 'Counter Strike 1.6 NextClient (' + Copy(PathId(ExpandConstant('{app}')), 1, 12) + ')';
+  Result := 'GameServ Edition';
 end;
 
 function ExistingParent(directory: String): String;
@@ -166,7 +167,7 @@ begin
   directory := ExistingParent(WizardDirValue);
   if BrowseForFolder(CustomMessage('SelectDestination'), directory, True) then begin
     if g_ModePage.SelectedValueIndex = 0 then
-      directory := AddBackslash(directory) + 'Counter Strike 1.6 NextClient';
+      directory := AddBackslash(directory) + 'GameServ Edition';
     WizardForm.DirEdit.Text := directory;
   end;
 end;
@@ -557,8 +558,8 @@ begin
     end;
     if g_SetupDone and (g_ModePage.SelectedValueIndex = 0) and g_DesktopShortcutCheck.Checked then begin
       try
-        CreateShellLink(ExpandConstant('{userdesktop}\') + ShortcutName('') + '.lnk', 'NextClient',
-          ExpandConstant('{app}\cstrike.exe'), '', ExpandConstant('{app}'), '', 0, SW_SHOWNORMAL);
+        CreateShellLink(ExpandConstant('{userdesktop}\') + ShortcutName('') + '.lnk', 'GameServ Edition',
+          ExpandConstant('{app}\cstrike.exe'), '', ExpandConstant('{app}'), ExpandConstant('{app}\cstrike.exe'), 0, SW_SHOWNORMAL);
       except
         MsgBox(FmtMessage(CustomMessage('ShortcutFailed'), [GetExceptionMessage]), mbError, MB_OK);
       end;
