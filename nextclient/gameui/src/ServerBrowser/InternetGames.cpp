@@ -39,9 +39,8 @@ void CInternetGames::OnPageShow()
     if (!ServerBrowserDialog().IsVisible())
         return;
 
-    if (m_pGameList->GetItemCount() == 0)
-        GetNewServerList();
-    else if (auto_refresh_)
+    // A full catalogue request is needed to discover added and removed servers.
+    if (!IsRefreshing())
         GetNewServerList();
 }
 

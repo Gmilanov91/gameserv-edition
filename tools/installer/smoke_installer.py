@@ -32,7 +32,7 @@ def StartMenuShortcuts():
     directory = ctypes.create_unicode_buffer(32768)
     if ctypes.windll.shell32.SHGetFolderPathW(None, 2, None, 0, directory) != 0:
         raise RuntimeError("Cannot locate the user Programs directory")
-    return {p for p in (Path(directory.value) / "NextClient").glob("*") if p.suffix.lower() in (".lnk", ".pif")}
+    return {p for p in (Path(directory.value) / "GameServ Edition").glob("*") if p.suffix.lower() in (".lnk", ".pif")}
 
 
 def Main(arguments=None):
@@ -120,7 +120,7 @@ def Main(arguments=None):
     builder.CreateBundle(second_bundle, payload, "0.0.2-smoke", "synthetic", assets, baseline)
     shutil.copytree(bundle / "tool", second_bundle / "tool")
     shutil.copytree(bundle / "licenses", second_bundle / "licenses")
-    second_executable = builder.CompileInstaller(second_bundle, root / "output", "0.0.2-smoke", args.iscc)
+    second_executable = builder.CompileInstaller(second_bundle, root / "output-2", "0.0.2-smoke", args.iscc)
     Install(second_executable, destination, "update", "update")
     Install(second_executable, destination, "update", "repeat")
     if (destination / "cstrike.exe").read_bytes() != bytes(image) + b"version 2":

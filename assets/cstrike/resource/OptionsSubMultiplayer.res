@@ -730,9 +730,9 @@
     {
         "ControlName" "Label"
         "fieldName" "ClassicCrosshairSizeLabel"
-        "xpos" "282"
+        "xpos" "354"
         "ypos" "94"
-        "wide" "192"
+        "wide" "120"
         "tall" "24"
         "visible" "1"
         "enabled" "1"
@@ -745,9 +745,9 @@
     {
         "ControlName" "CLabeledCommandComboBox"
         "fieldName" "ClassicCrosshairSize"
-        "xpos" "282"
+        "xpos" "354"
         "ypos" "118"
-        "wide" "192"
+        "wide" "120"
         "tall" "24"
         "visible" "1"
         "enabled" "1"
@@ -759,9 +759,9 @@
     {
         "ControlName" "Label"
         "fieldName" "ClassicCrosshairColorLabel"
-        "xpos" "282"
+        "xpos" "354"
         "ypos" "145"
-        "wide" "192"
+        "wide" "120"
         "tall" "24"
         "visible" "1"
         "enabled" "1"
@@ -774,9 +774,9 @@
     {
         "ControlName" "CLabeledCommandComboBox"
         "fieldName" "ClassicCrosshairColor"
-        "xpos" "282"
+        "xpos" "354"
         "ypos" "169"
-        "wide" "192"
+        "wide" "120"
         "tall" "24"
         "visible" "1"
         "enabled" "1"
@@ -797,5 +797,18 @@
         "tabPosition" "8"
         "labelText" "#GameUI_Translucent"
         "textAlignment" "west"
+    }
+
+    "ClassicCrosshairPreview"
+    {
+        "ControlName" "Panel"
+        "fieldName" "ClassicCrosshairPreview"
+        "xpos" "282"
+        "ypos" "118"
+        "wide" "64"
+        "tall" "64"
+        "visible" "1"
+        "enabled" "1"
+        "tabPosition" "0"
     }
 }

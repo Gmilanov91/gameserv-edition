@@ -30,6 +30,7 @@ DisableReadyPage=yes
 PrivilegesRequired=lowest
 OutputDir={#InstallerOutput}
 OutputBaseFilename=GameServ-Setup
+SetupIconFile=..\..\nextclient\launcher\src\next_launcher\assets\app_icon.ico
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -60,7 +61,6 @@ Source: "{#BundleDir}\licenses\*"; DestDir: "{app}\.nextclient\installer\license
 Name: "{userprograms}\GameServ Edition\{code:ShortcutName}"; Filename: "{app}\cstrike.exe"; WorkingDir: "{app}"; IconFilename: "{app}\cstrike.exe"
 
 [UninstallDelete]
-Type: files; Name: "{userdesktop}\{code:ShortcutName}.lnk"
 Type: files; Name: "{app}\.nextclient\installer\unins000.exe"
 Type: files; Name: "{app}\.nextclient\installer\unins000.dat"
 Type: dirifempty; Name: "{app}\.nextclient\installer\licenses"
@@ -144,7 +144,44 @@ end;
 
 function ShortcutName(param: String): String;
 begin
-  Result := 'GameServ Edition';
+  Result := 'GameServ Edition (' + Copy(PathId(ExpandConstant('{app}')), 1, 12) + ')';
+end;
+
+function ShortcutTargetsInstallation(path: String): Boolean;
+var
+  shell, link: Variant;
+  target: String;
+begin
+  Result := False;
+  if not FileExists(path) then
+    Exit;
+  try
+    shell := CreateOleObject('WScript.Shell');
+    link := shell.CreateShortcut(path);
+    target := link.TargetPath;
+    Result := CompareText(ExpandFileName(target), ExpandConstant('{app}\cstrike.exe')) = 0;
+  except
+    Log('Could not inspect desktop shortcut: ' + path);
+  end;
+end;
+
+function DesktopShortcutPath: String;
+begin
+  Result := ExpandConstant('{userdesktop}\GameServ Edition.lnk');
+  if FileExists(Result) and not ShortcutTargetsInstallation(Result) then
+    Result := ExpandConstant('{userdesktop}\') + ShortcutName('') + '.lnk';
+end;
+
+procedure RemoveOwnedDesktopShortcuts;
+var
+  path: String;
+begin
+  path := ExpandConstant('{userdesktop}\GameServ Edition.lnk');
+  if ShortcutTargetsInstallation(path) then
+    DeleteFile(path);
+  path := ExpandConstant('{userdesktop}\') + ShortcutName('') + '.lnk';
+  if ShortcutTargetsInstallation(path) then
+    DeleteFile(path);
 end;
 
 function ExistingParent(directory: String): String;
@@ -558,7 +595,7 @@ begin
     end;
     if g_SetupDone and (g_ModePage.SelectedValueIndex = 0) and g_DesktopShortcutCheck.Checked then begin
       try
-        CreateShellLink(ExpandConstant('{userdesktop}\') + ShortcutName('') + '.lnk', 'GameServ Edition',
+        CreateShellLink(DesktopShortcutPath, 'GameServ Edition',
           ExpandConstant('{app}\cstrike.exe'), '', ExpandConstant('{app}'), ExpandConstant('{app}\cstrike.exe'), 0, SW_SHOWNORMAL);
       except
         MsgBox(FmtMessage(CustomMessage('ShortcutFailed'), [GetExceptionMessage]), mbError, MB_OK);
@@ -652,5 +689,6 @@ begin
       ' --keep-installer --removal-mode ' + g_RemovalMode, True);
     if failure <> '' then
       RaiseException(FmtMessage(CustomMessage('RemovalFailed'), [failure]));
+    RemoveOwnedDesktopShortcuts;
   end;
 end;

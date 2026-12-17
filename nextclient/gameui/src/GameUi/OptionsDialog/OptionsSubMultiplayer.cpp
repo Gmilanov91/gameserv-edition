@@ -3,6 +3,7 @@
 #include "MultiplayerAdvancedDialog.h"
 #include "OptionsDialog.h"
 #include <cstdio>
+#include <algorithm>
 #include <crosshair/crosshair.h>
 #include <cvars/cvar_defaults.h>
 
@@ -60,6 +61,63 @@ static ColorItem_t itemlist[] =
         { "#Valve_Dkgray", 36, 36, 36 },
     };
 
+namespace
+{
+    class CClassicCrosshairPreview : public vgui2::Panel
+    {
+        DECLARE_CLASS_SIMPLE(CClassicCrosshairPreview, vgui2::Panel);
+    public:
+        CClassicCrosshairPreview(vgui2::Panel* parent, CLabeledCommandComboBox* size,
+            CLabeledCommandComboBox* color, CCvarToggleCheckButton* translucent) :
+            BaseClass(parent, "ClassicCrosshairPreview"), size_(size), color_(color), translucent_(translucent)
+        {
+            SetPaintBackgroundEnabled(false);
+            SetMouseInputEnabled(false);
+        }
+
+        void OnThink() override
+        {
+            BaseClass::OnThink();
+            if (IsVisible())
+                Repaint();
+        }
+
+        void Paint() override
+        {
+            int w = 0, h = 0;
+            GetSize(w, h);
+            auto* surface = vgui2::surface();
+            surface->DrawSetColor(22, 27, 21, 255);
+            surface->DrawFilledRect(0, 0, w, h);
+            int r = 50, g = 250, b = 50;
+            const char* current = engine->pfnGetCvarString(cvars::kCrosshairColor.name);
+            if (current)
+                sscanf(current, "%d %d %d", &r, &g, &b);
+            const char* command = color_->GetActiveItemCommand();
+            int cr = 0, cg = 0, cb = 0;
+            if (command && sscanf(command, "%*s \"%d %d %d\"", &cr, &cg, &cb) == 3)
+            {
+                r = cr; g = cg; b = cb;
+            }
+            const int lengths[] = {7, 5, 7, 10, 4};
+            const int row = std::clamp(size_->GetActiveItem(), 0, 4);
+            const int len = lengths[row];
+            const int x = w / 2, y = h / 2, gap = 3;
+            surface->DrawSetColor(std::clamp(r, 0, 255), std::clamp(g, 0, 255),
+                std::clamp(b, 0, 255), translucent_->IsSelected() ? 150 : 255);
+            surface->DrawFilledRect(x - gap - len, y, x - gap, y + 1);
+            surface->DrawFilledRect(x + gap + 1, y, x + gap + 1 + len, y + 1);
+            surface->DrawFilledRect(x, y - gap - len, x + 1, y - gap);
+            surface->DrawFilledRect(x, y + gap + 1, x + 1, y + gap + 1 + len);
+        }
+
+    private:
+        CLabeledCommandComboBox* size_;
+        CLabeledCommandComboBox* color_;
+        CCvarToggleCheckButton* translucent_;
+    };
+}
+
 COptionsSubMultiplayer::COptionsSubMultiplayer(vgui2::Panel *parent) : vgui2::PropertyPage(parent, "OptionsSubMultiplayer")
 {
     vgui2::Button *cancel = new vgui2::Button(this, "Cancel", "#GameUI_Cancel");
@@ -104,6 +162,7 @@ COptionsSubMultiplayer::COptionsSubMultiplayer(vgui2::Panel *parent) : vgui2::Pr
     m_pCrosshairSize->AddActionSignalTarget(this);
     m_pCrosshairColor->AddActionSignalTarget(this);
     m_pCrosshairTranslucent->AddActionSignalTarget(this);
+    new CClassicCrosshairPreview(this, m_pCrosshairSize, m_pCrosshairColor, m_pCrosshairTranslucent);
     LoadControlSettings("Resource\\OptionsSubMultiplayer.res");
     ResetClassicCrosshair();
 }
